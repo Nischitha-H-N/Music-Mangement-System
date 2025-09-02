@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Music Management System — Frontend Only (Animated)</title>
+  <style>
+    :root{
+      --bg:#0f172a; --panel:#111827; --muted:#334155; --text:#e5e7eb; --accent:#22d3ee; --accent2:#8b5cf6;
+      --danger:#ef4444; --ok:#10b981; --card:#0b1220; --border:#1f2937;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+      background:radial-gradient(circle at 10% 10%, rgba(139,92,246,0.12), transparent 8%),
+                 linear-gradient(180deg,#071026 0%, #071227 35%, #0b1220 100%);
+      color:var(--text); -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+    }
+
+    /* layout */
+    header{position:sticky;top:0;z-index:20;padding:14px 0;background:rgba(6,10,18,0.45);backdrop-filter:blur(6px);border-bottom:1px solid rgba(255,255,255,0.03);animation:slideDown .55s ease}
+    .wrap{max-width:1200px;margin:0 auto;padding:0 18px}
+    h1{font-size:20px;margin:0;display:flex;align-items:center;gap:10px}
+    .badge{font-size:12px;padding:4px 8px;border-radius:999px;background:linear-gradient(90deg, rgba(255,255,255,0.03), transparent);color:#cbd5e1}
+
+    .cols{display:grid;grid-template-columns:320px 1fr;gap:16px;margin:18px auto;max-width:1200px;padding:0 18px}
+    @media (max-width:980px){ .cols { grid-template-columns: 1fr; } }
+
+    .card{background:linear-gradient(180deg,#071428 0%, #07122a 100%);border:1px solid rgba(255,255,255,0.03);border-radius:14px;box-shadow:0 10px 30px rgba(2,6,23,0.6);overflow:hidden}
+    .card .body{padding:16px}
+
+    label{display:block;font-size:13px;color:#cbd5e1;margin:8px 0 6px}
+    input,select,textarea,button{font-family:inherit}
+    input,select,textarea{
+      width:100%;background:#041022;color:var(--text);border:1px solid rgba(255,255,255,0.04);
+      border-radius:10px;padding:10px;outline:none;transition:box-shadow .18s ease, border-color .18s ease, transform .12s ease;
+    }
+    input:focus,select:focus,textarea:focus{box-shadow:0 6px 22px rgba(34,211,238,0.06);border-color:var(--accent)}
+
+    .row{display:flex;gap:10px}
+    .row> *{flex:1}
+
+    button{
+      display:inline-flex;align-items:center;gap:8px;border:0;border-radius:10px;padding:9px 12px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#071122;font-weight:600;cursor:pointer;
+      transition:transform .18s ease, box-shadow .18s ease;
+    }
+    button:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(139,92,246,0.12)}
+    button.secondary{background:linear-gradient(90deg,#111827,#0b1323);color:var(--text);border:1px solid rgba(255,255,255,0.03)}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--text)}
+    button.danger{background:linear-gradient(90deg,#ef4444,#f97316);color:white}
+
+    .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+    .filters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+    @media (max-width:720px){ .filters{ grid-template-columns:1fr } }
+
+    .list{display:grid;gap:10px;margin-top:12px}
+    .item{
+      display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:12px;border-radius:10px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.02);
+      transform-origin:left center;
+    }
+    .cover{width:56px;height:56px;border-radius:8px;background:#05112a;border:1px solid rgba(255,255,255,0.03);object-fit:cover;transition:transform .18s ease, box-shadow .18s ease}
+    .cover:hover{transform:scale(1.06);box-shadow:0 8px 30px rgba(8,100,120,0.08)}
+
+    .meta{display:flex;flex-direction:column}
+    .meta .title{font-weight:700}
+    .meta .sub{font-size:12px;color:#9aa7b7;margin-top:6px}
+
+    .actions{display:flex;gap:8px;align-items:center}
+    .pill{padding:4px 8px;border-radius:999px;background:linear-gradient(90deg, rgba(255,255,255,0.02), transparent);font-size:12px;color:#cbd5e1}
+
+    .player{
+      position:sticky;bottom:0;margin-top:18px;background:linear-gradient(180deg,#071225aa,#061428cc);backdrop-filter:blur(6px);border-top:1px solid rgba(255,255,255,0.03);
+      padding:10px 0;box-shadow:0 -6px 30px rgba(2,6,23,0.6);
+    }
+    .player .inner{max-width:1200px;margin:0 auto;padding:0 18px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}
+    .player .controls{display:flex;gap:8px;align-items:center}
+
+    .queue{display:flex;gap:8px;flex-wrap:wrap}
+    .empty{opacity:.7;text-align:center;padding:14px;border:1px dashed rgba(255,255,255,0.03);border-radius:10px}
+
+    .muted{color:#9aa7b7;font-size:13px}
+
+    .kbd{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;background:#031022;border:1px solid rgba(255,255,255,0.02);border-radius:6px;padding:4px 6px;color:#cbd5e1;font-size:12px}
+
+    /* Animations */
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px) scale(.995); } to { opacity:1; transform:translateY(0) scale(1);} }
+    @keyframes slideDown { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    @keyframes popIn { from { opacity:0; transform: scale(.9) } to { opacity:1; transform:scale(1) } }
+
+    .animate-item{ animation: fadeUp .42s cubic-bezier(.16,.9,.32,1); }
+    .animate-playlist-item{ animation: popIn .28s cubic-bezier(.2,.8,.2,1); }
+    .animate-queue-pill{ animation: popIn .28s cubic-bezier(.25,.9,.25,1); transform-origin:left center; }
+
+    /* subtle transitions for small pieces */
+    .link{color:#93c5fd;cursor:pointer;text-decoration:underline;transition:color .12s ease}
+    .link:hover{color:#c7e9ff}
+
+    /* responsive tweaks */
+    @media (max-width:480px){
+      .row{flex-direction:column}
+      .cols{gap:10px}
+      .cover{width:48px;height:48px}
+      button{padding:8px 10px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <h1>🎵 Music Manager <span class="badge">Frontend • Animated</span></h1>
+      <div class="toolbar">
+        <button id="exportBtn" class="ghost kbd" title="Export library to JSON">Export</button>
+        <label for="importFile" class="kbd" style="cursor:pointer" title="Import a JSON">Import</label>
+        <input id="importFile" type="file" accept="application/json" style="display:none" />
+        <button id="clearBtn" class="danger">Clear</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="cols" role="main">
+    <!-- Left: Add / Edit / Playlists -->
+    <section class="card">
+      <div class="body">
+        <h2 style="margin:0 0 8px">Add / Edit Song</h2>
+        <form id="songForm">
+          <label>Title
+            <input id="fTitle" required placeholder="e.g. Blinding Lights" />
+          </label>
+
+          <div class="row">
+            <label>Artist
+              <input id="fArtist" placeholder="e.g. The Weeknd" />
+            </label>
+            <label>Album
+              <input id="fAlbum" placeholder="e.g. After Hours" />
+            </label>
+          </div>
+
+          <div class="row">
+            <label>Genre
+              <input id="fGenre" placeholder="e.g. Pop" />
+            </label>
+            <label>Year
+              <input id="fYear" type="number" min="1900" max="2100" placeholder="2020" />
+            </label>
+          </div>
+
+          <label>Cover image URL
+            <input id="fCover" placeholder="https://.../cover.jpg (optional)" />
+          </label>
+
+          <label>Audio source
+            <select id="fSourceType">
+              <option value="url" selected>Use Audio URL</option>
+              <option value="file">Upload Local File</option>
+            </select>
+          </label>
+
+          <div id="urlBox">
+            <label>Audio URL
+              <input id="fUrl" placeholder="https://.../song.mp3" />
+            </label>
+          </div>
+
+          <div id="fileBox" style="display:none">
+            <label>Audio File (.mp3/.wav)
+              <input id="fFile" type="file" accept="audio/*" />
+            </label>
+            <p class="muted">Local files play via a temporary browser URL and won't persist after refresh. To persist, use an audio URL or export your library before reloading.</p>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button type="submit" id="saveBtn">Save Song</button>
+            <button type="button" id="resetBtn" class="secondary">Reset</button>
+          </div>
+          <input type="hidden" id="editingId" />
+        </form>
+
+        <div style="height:12px"></div>
+
+        <div class="card" style="background:transparent;border:0;padding:0">
+          <div class="body" style="padding:10px 0">
+            <h2 style="margin:0 0 8px">Playlists</h2>
+            <div style="display:flex;gap:8px;">
+              <input id="playlistName" placeholder="New playlist name" />
+              <button id="createPlaylistBtn" class="secondary">Create</button>
+            </div>
+            <div id="playlists" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Library -->
+    <section class="card">
+      <div class="body">
+        <h2 style="margin:0 0 8px">Library</h2>
+        <div class="filters">
+          <input id="search" placeholder="Search title, artist, album" />
+          <select id="filterGenre"><option value="">All genres</option></select>
+          <select id="filterYear"><option value="">All years</option></select>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <button id="sortTitle" class="ghost">Sort by Title</button>
+          <button id="sortArtist" class="ghost">Sort by Artist</button>
+          <button id="sortYear" class="ghost">Sort by Year</button>
+        </div>
+
+        <div id="library" class="list"></div>
+        <div id="emptyLib" class="empty" style="display:none;margin-top:12px">
+          No songs yet. Add one on the left.
+          <div class="muted" style="margin-top:6px">Tip: paste a direct .mp3 URL or upload a local file for quick testing.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Player -->
+  <footer class="player" aria-label="player">
+    <div class="player-inner inner" style="max-width:1200px;margin:0 auto;padding:0 18px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px">
+      <div>
+        <div id="nowPlaying" class="muted">Nothing playing</div>
+        <div class="queue" id="queue" style="margin-top:8px"></div>
+      </div>
+      <div class="controls">
+        <button id="prevBtn" class="ghost">⏮</button>
+        <button id="playBtn">▶️ Play</button>
+        <button id="pauseBtn" class="secondary">⏸ Pause</button>
+        <button id="nextBtn" class="ghost">⏭</button>
+        <audio id="audio" preload="metadata"></audio>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Hidden file input for import (already placed) -->
+  <script>
+    (function(){
+      const LS_KEY = 'mms.library.v2';
+
+      /* --- state --- */
+      let state = loadState();
+      let filtered = [];
+      let sortKey = 'title';
+      let queue = [];
+      let currentIndex = -1;
+
+      /* --- helpers --- */
+      const $ = id => document.getElementById(id);
+      function uid(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4); }
+      function coverOr(url){
+        if(url) return url;
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="100%" height="100%" fill="%23101626"/><text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" fill="%238ca0c9" font-family="sans-serif" font-size="20">No Cover</text></svg>`;
+        return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+      }
+      function audioFrom(song){
+        if(song.sourceType === 'file' && song.fileObjectUrl) return song.fileObjectUrl;
+        if(song.url) return song.url;
+        return '';
+      }
+      function escapeHtml(s){
+        return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+      }
+      function loadState(){
+        try{
+          const raw = localStorage.getItem(LS_KEY);
+          if(!raw) return { songs:[], playlists:{} };
+          const parsed = JSON.parse(raw);
+          parsed.songs ??= [];
+          parsed.playlists ??= {};
+          // sanitize: remove any expired objectURLs (can't persist) - keep references only
+          return parsed;
+        }catch(e){
+          console.warn('Resetting corrupt state', e);
+          return { songs:[], playlists:{} };
+        }
+      }
+      function saveState(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+
+      /* --- form refs --- */
+      const form = {
+        title: $('fTitle'), artist: $('fArtist'), album: $('fAlbum'),
+        genre: $('fGenre'), year: $('fYear'), cover: $('fCover'),
+        sourceType: $('fSourceType'), url: $('fUrl'), file: $('fFile'),
+        editingId: $('editingId')
+      };
+
+      /* --- UI wiring --- */
+      form.sourceType.addEventListener('change', ()=> {
+        const useFile = form.sourceType.value === 'file';
+        $('fileBox').style.display = useFile ? '' : 'none';
+        $('urlBox').style.display = useFile ? 'none' : '';
+      });
+
+      $('songForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = form.editingId.value || uid();
+        let fileObjectUrl = null;
+        let url = form.url.value.trim();
+        const sourceType = form.sourceType.value;
+        if(sourceType === 'file' && form.file.files[0]){
+          const f = form.file.files[0];
+          fileObjectUrl = URL.createObjectURL(f);
+        }
+        const song = {
+          id, title: form.title.value.trim() || 'Untitled', artist: form.artist.value.trim(),
+          album: form.album.value.trim(), genre: form.genre.value.trim(),
+          year: form.year.value ? Number(form.year.value) : undefined,
+          cover: form.cover.value.trim(), sourceType, url, fileObjectUrl
+        };
+        const exists = state.songs.find(s => s.id === id);
+        if(exists){
+          Object.assign(exists, song);
+        } else {
+          state.songs.push(song);
+        }
+        saveState();
+        resetForm();
+        render();
+        // animate last added item
+        requestAnimationFrame(()=> {
+          const list = document.querySelectorAll('#library .item');
+          if(list.length) list[list.length-1].classList.add('animate-item');
+        });
+      });
+
+      $('resetBtn').addEventListener('click', resetForm);
+      function resetForm(){
+        $('formTitle')?.remove();
+        form.editingId.value = '';
+        $('saveBtn').textContent = 'Save Song';
+        ['title','artist','album','genre','year','cover','url'].forEach(k => form[k].value = '');
+        form.file.value = null;
+        form.sourceType.value = 'url';
+        $('urlBox').style.display = ''; $('fileBox').style.display = 'none';
+      }
+
+      /* --- render library & controls --- */
+      const libEl = $('library');
+      function renderFilters(){
+        const genres = Array.from(new Set(state.songs.map(s => s.genre).filter(Boolean))).sort();
+        const years = Array.from(new Set(state.songs.map(s => s.year).filter(Boolean))).sort((a,b) => a-b);
+        const gSel = $('filterGenre'); const ySel = $('filterYear');
+        gSel.innerHTML = '<option value="">All genres</option>' + genres.map(g => `<option>${escapeHtml(g)}</option>`).join('');
+        ySel.innerHTML = '<option value="">All years</option>' + years.map(y => `<option>${y}</option>`).join('');
+      }
+      function applyFilters(){
+        const q = $('search').value.toLowerCase();
+        const g = $('filterGenre').value; const y = $('filterYear').value;
+        filtered = state.songs.filter(s => {
+          const matchQ = !q || [s.title,s.artist,s.album].join(' ').toLowerCase().includes(q);
+          const matchG = !g || s.genre === g;
+          const matchY = !y || String(s.year) === y;
+          return matchQ && matchG && matchY;
+        });
+        const cmp = {
+          title: (a,b) => (a.title||'').localeCompare(b.title||''),
+          artist: (a,b) => (a.artist||'').localeCompare(b.artist||''),
+          year: (a,b) => (a.year||0) - (b.year||0)
+        }[sortKey] || ((a,b)=>0);
+        filtered.sort(cmp);
+      }
+      function renderLibrary(){
+        renderFilters();
+        applyFilters();
+        libEl.innerHTML = '';
+        $('emptyLib').style.display = state.songs.length ? 'none' : 'block';
+        for(const s of filtered){
+          const el = renderItem(s);
+          libEl.appendChild(el);
+          // slight staggered entrance
+          setTimeout(()=> el.classList.add('animate-item'), 30);
+        }
+      }
+      function renderItem(s){
+        const el = document.createElement('div');
+        el.className = 'item';
+        el.innerHTML = `
+          <img class="cover" src="${coverOr(escapeAttr(s.cover))}" alt="cover" onerror="this.src='${coverOr('')}'" />
+          <div class="meta">
+            <div class="title">${escapeHtml(s.title)}</div>
+            <div class="sub">${escapeHtml(s.artist||'Unknown')} • ${escapeHtml(s.album||'—')}${s.year? ' • '+s.year : ''}</div>
+            <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              ${s.genre? `<span class="pill">${escapeHtml(s.genre)}</span>` : ''}
+              <span class="pill">${s.sourceType === 'file' ? 'Local file' : 'URL'}</span>
+              <span class="link" data-act="queue">Add to queue</span>
+              <span class="link" data-act="play">Play now</span>
+              <span class="link" data-act="addToPlaylist">➕ to playlist</span>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="ghost" data-act="edit">Edit</button>
+            <button class="danger" data-act="del">Delete</button>
+          </div>
+        `;
+        el.querySelector('[data-act="edit"]').onclick = () => startEdit(s.id);
+        el.querySelector('[data-act="del"]').onclick = () => removeSong(s.id);
+        el.querySelector('[data-act="queue"]').onclick = () => {
+          addToQueue(s.id);
+          animateQueuePill(s.id);
+        };
+        el.querySelector('[data-act="play"]').onclick = () => { addToQueue(s.id); playByQueueIndex(queue.length-1); };
+        el.querySelector('[data-act="addToPlaylist"]').onclick = () => promptAddToPlaylist(s.id);
+        return el;
+      }
+
+      /* --- edit / delete --- */
+      function startEdit(id){
+        const s = state.songs.find(x => x.id === id); if(!s) return;
+        form.editingId.value = s.id; $('saveBtn').textContent = 'Update';
+        form.title.value = s.title || ''; form.artist.value = s.artist || ''; form.album.value = s.album || '';
+        form.genre.value = s.genre || ''; form.year.value = s.year || ''; form.cover.value = s.cover || '';
+        form.sourceType.value = s.sourceType || 'url';
+        $('urlBox').style.display = s.sourceType === 'file' ? 'none' : '';
+        $('fileBox').style.display = s.sourceType === 'file' ? '' : 'none';
+        form.url.value = s.url || '';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      function removeSong(id){
+        if(!confirm('Delete this song?')) return;
+        const idx = state.songs.findIndex(s => s.id === id);
+        if(idx >= 0){
+          const s = state.songs[idx];
+          if(s.fileObjectUrl) URL.revokeObjectURL(s.fileObjectUrl);
+          state.songs.splice(idx,1);
+          for(const p in state.playlists) state.playlists[p] = state.playlists[p].filter(x => x !== id);
+          queue = queue.filter(x => x !== id);
+          if(currentIndex >= queue.length) currentIndex = queue.length - 1;
+          saveState(); render();
+        }
+      }
+
+      /* --- playlists --- */
+      $('createPlaylistBtn').onclick = () => {
+        const name = $('playlistName').value.trim();
+        if(!name) return alert('Enter a playlist name');
+        if(!state.playlists[name]) state.playlists[name] = [];
+        saveState(); $('playlistName').value = ''; render();
+      };
+
+      function renderPlaylists(){
+        const root = $('playlists');
+        root.innerHTML = '';
+        const names = Object.keys(state.playlists);
+        if(!names.length){
+          root.innerHTML = `<div class="empty">No playlists. Create one above.</div>`;
+          return;
+        }
+        names.forEach(name => {
+          const wrap = document.createElement('div'); wrap.style.marginTop = '10px';
+          const bar = document.createElement('div'); bar.style.display = 'flex'; bar.style.gap = '8px'; bar.style.alignItems = 'center';
+          const pill = document.createElement('div'); pill.className = 'pill'; pill.textContent = name;
+          const playBtn = document.createElement('button'); playBtn.className = 'ghost'; playBtn.textContent = 'Play';
+          playBtn.onclick = () => playPlaylist(name);
+          const delBtn = document.createElement('button'); delBtn.className = 'danger'; delBtn.textContent = 'Delete';
+          delBtn.onclick = () => { if(confirm('Delete playlist?')){ delete state.playlists[name]; saveState(); render(); } };
+          bar.appendChild(pill); bar.appendChild(playBtn); bar.appendChild(delBtn);
+          wrap.appendChild(bar);
+          const ul = document.createElement('div'); ul.style.marginTop = '6px'; ul.style.display = 'grid'; ul.style.gap = '6px';
+          state.playlists[name].forEach(id => {
+            const s = state.songs.find(x => x.id === id); if(!s) return;
+            const li = document.createElement('div'); li.className = 'item animate-playlist-item';
+            li.style.gridTemplateColumns = '1fr auto'; li.innerHTML = `<div class="meta"><div class="title">${escapeHtml(s.title)}</div><div class="sub">${escapeHtml(s.artist||'')}</div></div>`;
+            const actions = document.createElement('div'); actions.className = 'actions';
+            const rem = document.createElement('button'); rem.className = 'danger'; rem.textContent = 'Remove';
+            rem.onclick = () => { state.playlists[name] = state.playlists[name].filter(x => x !== id); saveState(); render(); };
+            actions.appendChild(rem); li.appendChild(actions); ul.appendChild(li);
+          });
+          wrap.appendChild(ul); root.appendChild(wrap);
+        });
+      }
+      function promptAddToPlaylist(id){
+        const name = prompt('Add to playlist (enter name, creates if not exists):');
+        if(!name) return;
+        if(!state.playlists[name]) state.playlists[name] = [];
+        if(!state.playlists[name].includes(id)) state.playlists[name].push(id);
+        saveState(); render();
+      }
+
+      /* --- queue & player --- */
+      const audio = $('audio');
+      $('playBtn').onclick = () => { if(currentIndex === -1 && queue.length) playByQueueIndex(0); else audio.play(); };
+      $('pauseBtn').onclick = () => audio.pause();
+      $('prevBtn').onclick = () => { if(currentIndex > 0) playByQueueIndex(currentIndex - 1); };
+      $('nextBtn').onclick = next;
+      audio.addEventListener('ended', next);
+
+      function addToQueue(id){
+        queue.push(id);
+        renderQueue();
+        saveState();
+      }
+      function playNow(id){
+        addToQueue(id);
+        playByQueueIndex(queue.length - 1);
+      }
+      function next(){
+        if(currentIndex < queue.length - 1) playByQueueIndex(currentIndex + 1);
+      }
+      function playByQueueIndex(i){
+        if(i < 0 || i >= queue.length) return;
+        currentIndex = i;
+        const s = state.songs.find(x => x.id === queue[i]); if(!s) return;
+        const src = audioFrom(s);
+        if(!src){ alert('This song has no playable source.'); return; }
+        audio.src = src;
+        audio.play();
+        updateNowPlaying(s);
+        renderQueue();
+      }
+      function updateNowPlaying(s){ $('nowPlaying').textContent = `Now playing: ${s.title} — ${s.artist || ''}`; }
+
+      function renderQueue(){
+        const qEl = $('queue'); qEl.innerHTML = '';
+        queue.forEach((id, idx) => {
+          const s = state.songs.find(x => x.id === id); if(!s) return;
+          const span = document.createElement('span'); span.className = 'pill animate-queue-pill';
+          span.textContent = s.title + (idx === currentIndex ? ' • ▶' : '');
+          span.title = 'Click to jump';
+          span.style.cursor = 'pointer';
+          span.onclick = () => playByQueueIndex(idx);
+          qEl.appendChild(span);
+        });
+      }
+      function animateQueuePill(id){
+        // small pulse to show addition - implemented by class on creation
+        renderQueue();
+      }
+
+      /* --- sorting / filtering UI wiring --- */
+      $('search').addEventListener('input', renderLibrary);
+      $('filterGenre').addEventListener('change', renderLibrary);
+      $('filterYear').addEventListener('change', renderLibrary);
+      $('sortTitle').onclick = () => { sortKey = 'title'; renderLibrary(); };
+      $('sortArtist').onclick = () => { sortKey = 'artist'; renderLibrary(); };
+      $('sortYear').onclick = () => { sortKey = 'year'; renderLibrary(); };
+
+      /* --- export / import / clear --- */
+      $('exportBtn').onclick = () => {
+        const toExport = { songs: state.songs.map(({fileObjectUrl, ...rest}) => rest), playlists: state.playlists };
+        const blob = new Blob([JSON.stringify(toExport, null, 2)], {type:'application/json'});
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'music-library.json'; a.click();
+        setTimeout(()=> URL.revokeObjectURL(a.href), 5000);
+      };
+      $('importFile').addEventListener('change', (e) => {
+        const file = e.target.files[0]; if(!file) return;
+        const reader = new FileReader(); reader.onload = () => {
+          try{
+            const imported = JSON.parse(reader.result);
+            if(!imported || !Array.isArray(imported.songs)) throw new Error('Invalid file format');
+            // imported songs won't have fileObjectUrl (local files skipped)
+            state.songs = imported.songs.map(s => ({ ...s, fileObjectUrl: undefined }));
+            state.playlists = imported.playlists || {};
+            saveState(); render();
+            alert('Import complete. Local-file songs (actual files) are skipped, only meta/URLs imported.');
+          }catch(err){ alert('Import failed: ' + err.message); }
+        };
+        reader.readAsText(file);
+      });
+      $('clearBtn').onclick = () => {
+        if(!confirm('Clear your entire library and playlists?')) return;
+        state.songs.forEach(s => { if(s.fileObjectUrl) URL.revokeObjectURL(s.fileObjectUrl); });
+        state = { songs: [], playlists: {} };
+        queue = []; currentIndex = -1;
+        saveState(); render();
+      };
+
+      /* --- playlist playback --- */
+      function playPlaylist(name){
+        queue = state.playlists[name].slice();
+        currentIndex = 0;
+        renderQueue();
+        playByQueueIndex(0);
+      }
+
+      /* --- helpers to escape attributes --- */
+      function escapeAttr(s){
+        // minimal safe attr escape
+        return (s||'').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      /* --- initial render --- */
+      function render(){
+        renderLibrary();
+        renderPlaylists();
+        renderQueue();
+        if(currentIndex === -1) $('nowPlaying').textContent = 'Nothing playing';
+      }
+      render();
+
+      // Expose for quick debug (dev only)
+      window._mms = { state, render, playByQueueIndex, addToQueue };
+    })();
+  </script>
+</body>
+</html>
